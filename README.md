@@ -1,240 +1,78 @@
-# MaxLang By AbdulWasayTabba
-# MaxLang Compiler
+# MaxLang
 
-A custom compiler implementation for **MaxLang** - a simple programming language designed to find maximum values. This project demonstrates the complete compiler pipeline from lexical analysis to execution.
+A small compiler/interpreter for **MaxLang**, a toy expression language built around a `max(a, b)` built-in. Written in C++ as a compiler-construction project; it walks a program through every classic front-end phase and then runs it.
 
-## 🚀 Features
+Single source file: [`MaxLang_AbdulWasayTabba/MaxLang.cpp`](MaxLang_AbdulWasayTabba/MaxLang.cpp) (~1,000 lines, standard library only).
 
-- **Lexical Analysis** - Tokenizes source code into meaningful symbols
-- **Syntax Analysis** - Builds an Abstract Syntax Tree (AST)
-- **Semantic Analysis** - Type checking and variable validation
-- **Interpretation** - Direct execution of compiled code
-- **Error Handling** - Detailed error messages with line and column numbers
-- **Symbol Table** - Variable management and tracking
-- **Comment Support** - Single-line comments with `//`
+## Pipeline
 
-## 📋 Language Syntax
+| Phase | Class | What it does |
+|---|---|---|
+| 1. Lexical analysis | `Lexer` | Turns source into tokens (`print`, `max`, identifiers, integer literals, `= ; ( ) , + - * /`), skips `//` comments, tracks line/column for errors |
+| 2. Syntax analysis | `Parser` | Recursive-descent parser that builds an AST (`NumberNode`, `IdentifierNode`, `BinaryOpNode`, `MaxCallNode`, `AssignmentNode`, `PrintNode`), with `*` `/` binding tighter than `+` `-` |
+| 3. Semantic analysis | `SemanticAnalyzer` + `SymbolTable` | Reports use of a variable before it is assigned |
+| 4. Execution | `Interpreter` | Tree-walking evaluator over the AST; integer arithmetic, runtime error on division by zero |
 
-MaxLang supports the following features:
+Each phase prints its progress, the token list, the AST and the final symbol table, so the output doubles as a walkthrough of how the program was compiled.
 
-### Keywords
-- `print` - Output values to console
-- `max` - Find maximum of two values
-
-### Operators
-- Arithmetic: `+`, `-`, `*`, `/`
-- Assignment: `=`
-
-### Example Programs
-
-```javascript
-// Basic max function
-x = 5;
-y = 3;
-print max(x, y);
-
-// Arithmetic expressions
-a = 10;
-b = 20;
-print max(a + 5, b - 3);
-
-// Nested max calls
-x = 5;
-y = 10;
-z = 7;
-print max(max(x, y), z);
-
-// Complex expressions
-result = max(2 * 3 + 4, 10 - 2 * 2);
-print result;
-```
-
-## 🛠️ Building the Project
-
-### Prerequisites
-- C++11 or higher
-- GCC, Clang, or MSVC compiler
-
-### Compilation
-
-**Using g++:**
-```bash
-g++ -std=c++11 maxlang_compiler.cpp -o maxlang
-```
-
-**Using Visual Studio:**
-1. Open the project in Visual Studio
-2. Build → Build Solution (F7)
-
-**Using CMake:**
-```bash
-mkdir build
-cd build
-cmake ..
-make
-```
-
-## 💻 Usage
-
-### Run Test Suite
-```bash
-./maxlang
-```
-This will run all built-in tests demonstrating various language features.
-
-### Compile a File
-```bash
-./maxlang program.max
-```
-
-### Interactive Mode
-```bash
-./maxlang
-```
-Then enter code line by line. Press Enter twice to execute.
-
-## 📊 Compiler Phases
-
-The compiler processes code through four distinct phases:
-
-1. **Lexical Analysis (Lexer)**
-   - Converts source code into tokens
-   - Handles comments and whitespace
-   - Reports lexical errors
-
-2. **Syntax Analysis (Parser)**
-   - Builds Abstract Syntax Tree (AST)
-   - Validates grammar rules
-   - Implements operator precedence
-
-3. **Semantic Analysis**
-   - Variable declaration checking
-   - Type validation
-   - Initialization tracking
-
-4. **Execution (Interpreter)**
-   - Evaluates expressions
-   - Manages symbol table
-   - Executes statements
-
-## 🎯 Language Grammar
+## Grammar
 
 ```
-Program     → Statement*
-Statement   → Assignment | PrintStmt
-Assignment  → IDENTIFIER '=' Expression ';'
-PrintStmt   → 'print' Expression ';'
-Expression  → Additive
-Additive    → Multiplicative (('+' | '-') Multiplicative)*
+Program        → Statement*
+Statement      → Assignment | PrintStmt
+Assignment     → IDENTIFIER '=' Expression ';'
+PrintStmt      → 'print' Expression ';'
+Expression     → Additive
+Additive       → Multiplicative (('+' | '-') Multiplicative)*
 Multiplicative → Primary (('*' | '/') Primary)*
-Primary     → NUMBER | IDENTIFIER | MaxCall | '(' Expression ')'
-MaxCall     → 'max' '(' Expression ',' Expression ')'
+Primary        → NUMBER | IDENTIFIER | MaxCall | '(' Expression ')'
+MaxCall        → 'max' '(' Expression ',' Expression ')'
 ```
 
-## 📁 Project Structure
+## Example
 
 ```
-maxlang-compiler/
-├── maxlang_compiler.cpp    # Main compiler source
-├── README.md               # This file
-└── examples/               # Example programs
-    ├── basic.max
-    ├── nested.max
-    └── arithmetic.max
+// comments are allowed
+w = 5;
+x = 10;
+y = 15;
+z = 20;
+result = max(w + x, y * 2);   // 30
+print result;
+print max(result, z);         // 30
+print max(max(1, 7), 3);      // 7
 ```
 
-## 🧪 Test Suite
-
-The compiler includes 10 comprehensive tests:
-
-1. Basic max function
-2. Max with arithmetic
-3. Nested max calls
-4. Multiple statements
-5. Complex expressions
-6. Undefined variable error (error handling)
-7. Comments support
-8. Direct numbers
-9. Equal values
-10. Complex nested expressions
-
-## 🔍 Example Output
+Using a variable before assigning it is caught in phase 3, before anything runs:
 
 ```
-============================================================
-           MaxLang Compiler - v1.0                          
-           Maximum Finder Language Compiler                 
-============================================================
-
-=== SOURCE CODE ===
-x = 5;
-y = 3;
 print max(x, y);
-
-[Phase 1] Starting Lexical Analysis...
->> Lexical Analysis Complete - 11 tokens generated
-
-[Phase 2] Starting Syntax Analysis (Parsing)...
->> Syntax Analysis Complete - AST generated
-
-[Phase 3] Starting Semantic Analysis...
->> No semantic errors found
-
-[Phase 4] Starting Program Execution...
-Output:
-5
-
->> Compilation and Execution Successful!
+→ Semantic Error: Variable 'x' not declared
+→ Semantic Error: Variable 'y' not declared
 ```
 
-## 🐛 Error Handling
+## Build and run
 
-The compiler provides detailed error messages:
+Visual Studio: open `MaxLang_AbdulWasayTabba.sln` and build (C++ console project).
 
-```javascript
-print max(x, y);
+Any C++14 compiler from the command line:
+
+```bash
+g++ -std=c++14 -O2 MaxLang_AbdulWasayTabba/MaxLang.cpp -o maxlang
 ```
 
-**Output:**
-```
-=== SEMANTIC ERRORS ===
-Semantic Error: Variable 'x' not declared
-Semantic Error: Variable 'y' not declared
-```
+Modes:
 
-## 🤝 Contributing
+- `./maxlang program.max` — compile and run one source file.
+- `./maxlang` with no arguments — runs the 10 built-in demo programs (`runTests()`: basic max, arithmetic, nesting, multiple statements, precedence, undefined-variable error, comments, literals, equal values, nested expressions), then opens an interactive prompt. Type code line by line, a blank line runs it, `exit` quits.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## Limitations
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+- Integers only (`int`); no floats, strings or booleans, so there is no real type checking.
+- No unary minus — write `0 - 5` instead of `-5`.
+- No control flow (`if`, loops) or user-defined functions; `max` is the only built-in.
+- The demo programs in `runTests()` print their output for inspection; they are not assertions, so they do not fail automatically.
 
-## 📝 License
+## Status
 
-This project is open source and available under the [MIT License](LICENSE).
-
-## 👤 Author
-
-**Your Name**
-- GitHub: [AbdulWasayTabba](https://github.com/AbdulWasayTabba)
-
-## 🙏 Acknowledgments
-
-- Inspired by classic compiler design principles
-- Built as a learning project for compiler construction
-- Thanks to the compiler design community
-
-
-
-## 🔗 Resources
-
-- [Compiler Design Principles](https://en.wikipedia.org/wiki/Compiler)
-- [Abstract Syntax Trees](https://en.wikipedia.org/wiki/Abstract_syntax_tree)
-- [Lexical Analysis](https://en.wikipedia.org/wiki/Lexical_analysis)
-
----
-
-⭐ Star this repository if you found it helpful!
+Complete as a course/learning project. The Visual Studio project is the build that was used; the `g++` command above is the expected equivalent for other platforms and was not re-verified on this README update.
